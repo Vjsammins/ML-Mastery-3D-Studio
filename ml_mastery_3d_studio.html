@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML Mastery 3D Studio — PBR + Soft Shadows | EN & HI Complete Guide</title>
+  <style>
+    :root {
+      --bg-deep: #070b14;
+      --glass-bg: rgba(11, 18, 33, 0.78);
+      --glass-border: rgba(148, 163, 184, 0.22);
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --gold: #fde047;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { overflow: hidden; background: var(--bg-deep); color: var(--text-main); user-select: none; }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+
+    /* Glassmorphism utility */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    /* TOP BAR */
+    #top-bar {
+      position: fixed; top: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      z-index: 20; pointer-events: none;
+    }
+    #top-bar > * { pointer-events: auto; }
+
+    .brand-box { padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+    .pulse-dot {
+      width: 11px; height: 11px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.6; } }
+
+    #module-tag { font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--accent); font-weight: 800; }
+    #module-title { font-size: 17px; font-weight: 700; color: #fff; margin-top: 1px; }
+
+    .controls-bar { padding: 8px 12px; display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    button {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    button:hover { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); transform: translateY(-1px); }
+    button.active { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: #7dd3fc; color: #fff; box-shadow: 0 0 16px rgba(56, 189, 248, 0.35); }
+
+    /* LEFT MODULE RAIL */
+    #module-rail {
+      position: fixed; left: 14px; top: 86px; bottom: 164px; width: 225px;
+      z-index: 15; padding: 10px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 6px;
+      transition: transform 0.3s ease;
+    }
+    #module-rail.collapsed { transform: translateX(-250px); }
+    .rail-header { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); padding: 4px 6px 6px; font-weight: 700; }
+    .rail-item {
+      text-align: left; padding: 8px 10px; border-radius: 10px;
+      background: rgba(255,255,255,0.03); border: 1px solid transparent;
+      font-size: 12px; color: #cbd5e1; cursor: pointer; transition: 0.2s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .rail-item:hover { background: rgba(56, 189, 248, 0.12); color: #fff; }
+    .rail-item.active { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.6); color: #fff; font-weight: 700; }
+    .rail-num {
+      min-width: 22px; height: 22px; border-radius: 6px; background: rgba(255,255,255,0.1);
+      display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--accent);
+    }
+
+    /* RIGHT DEEP-DIVE INSPECTOR PANEL */
+    #inspector {
+      position: fixed; right: 14px; top: 86px; bottom: 164px; width: 390px;
+      z-index: 15; display: flex; flex-direction: column; overflow: hidden;
+      transition: transform 0.3s ease;
+    }
+    #inspector.collapsed { transform: translateX(420px); }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--glass-border); padding: 8px 10px 0; gap: 6px; }
+    .tab-btn {
+      flex: 1; border-radius: 10px 10px 0 0; border-bottom: none;
+      background: transparent; border-color: transparent; padding: 8px 6px; font-size: 12px;
+    }
+    .tab-btn.active { background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.4); border-bottom: none; color: #7dd3fc; box-shadow: none; }
+
+    .tab-content { flex: 1; overflow-y: auto; padding: 14px; user-select: text; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .note-card {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .note-card.warn { border-left-color: var(--rose); background: rgba(244, 63, 94, 0.08); }
+    .note-card.tip { border-left-color: var(--emerald); background: rgba(16, 185, 129, 0.08); }
+    .note-head { font-size: 13px; font-weight: 700; color: #7dd3fc; margin-bottom: 4px; }
+    .note-card.warn .note-head { color: #fda4af; }
+    .note-card.tip .note-head { color: #6ee7b7; }
+    .note-en { font-size: 12.5px; line-height: 1.5; color: #e2e8f0; }
+    .note-hi { font-size: 12.5px; line-height: 1.55; color: var(--gold); margin-top: 5px; }
+
+    /* CODE BLOCK */
+    .code-wrap { position: relative; }
+    pre {
+      background: #050810; border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px; padding: 12px; overflow-x: auto;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 11.8px; line-height: 1.55; color: #a5f3fc;
+    }
+    .copy-btn { position: absolute; top: 8px; right: 8px; padding: 4px 9px; font-size: 11px; }
+
+    /* INTERACTIVE LAB CONTROLS */
+    .lab-box {
+      background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    }
+    .lab-label { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; color: #e0f2fe; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .metric-pill {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 9px; padding: 8px; text-align: center;
+    }
+    .metric-pill span { display: block; font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; }
+    .metric-pill strong { font-size: 15px; color: var(--accent); }
+
+    /* CHEAT TABLE */
+    table.mini-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 8px; }
+    table.mini-table th, table.mini-table td {
+      border: 1px solid rgba(255,255,255,0.12); padding: 6px; text-align: left;
+    }
+    table.mini-table th { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+
+    /* BOTTOM CINEMATIC SUBTITLE BAR */
+    #bottom-bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      width: min(94vw, 960px); padding: 12px 18px; z-index: 20;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    #sub-en { font-size: 14.5px; color: #f1f5f9; text-align: center; line-height: 1.45; font-weight: 500; }
+    #sub-hi { font-size: 14.5px; color: var(--gold); text-align: center; line-height: 1.45; font-weight: 500; }
+    .bottom-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #formula-pill {
+      font-family: 'Consolas', monospace; font-size: 12px; color: #7dd3fc;
+      background: rgba(2, 132, 199, 0.18); border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 5px 12px; border-radius: 8px; text-align: center; flex: 1;
+    }
+    .progress-bar { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+    #progress-fill { height: 100%; width: 9%; background: linear-gradient(90deg, #38bdf8, #818cf8); transition: width 0.4s ease; }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 10px; }
+
+    @media (max-width: 1050px) {
+      #module-rail { width: 190px; }
+      #inspector { width: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- TOP NAVIGATION HUD -->
+  <div id="top-bar">
+    <div class="glass brand-box">
+      <div class="pulse-dot"></div>
+      <div>
+        <div id="module-tag">Module 1 / 11 • Foundations</div>
+        <div id="module-title">How ML Works & 5 Golden Rules</div>
+      </div>
+    </div>
+
+    <div class="glass controls-bar">
+      <button onclick="togglePanels()">☰ Panels</button>
+      <button id="lang-both" class="active" onclick="setLang('both')">EN + HI</button>
+      <button id="lang-en" onclick="setLang('en')">English</button>
+      <button id="lang-hi" onclick="setLang('hi')">Hindi</button>
+      <button id="btn-voice" onclick="toggleVoice()">🔊 Voice: ON</button>
+      <button id="btn-auto" onclick="toggleAuto()">⏸ Auto: OFF</button>
+      <button onclick="resetCamera()">🎥 Reset Cam</button>
+    </div>
+  </div>
+
+  <!-- LEFT MODULE LIST -->
+  <aside id="module-rail" class="glass">
+    <div class="rail-header">PDF Complete Syllabus (13 Pages)</div>
+    <div id="rail-list"></div>
+  </aside>
+
+  <!-- RIGHT DEEP-DIVE INSPECTOR -->
+  <aside id="inspector" class="glass">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('notes', this)">📘 Deep Notes</button>
+      <button class="tab-btn" onclick="switchTab('lab', this)">🎛️ 3D Lab</button>
+      <button class="tab-btn" onclick="switchTab('code', this)">💻 Python Code</button>
+    </div>
+    <div class="tab-content">
+      <div id="pane-notes" class="tab-pane active"></div>
+      <div id="pane-lab" class="tab-pane"></div>
+      <div id="pane-code" class="tab-pane"></div>
+    </div>
+  </aside>
+
+  <!-- BOTTOM SUBTITLES & TRANSPORT -->
+  <footer id="bottom-bar" class="glass">
+    <div class="progress-bar"><div id="progress-fill"></div></div>
+    <div id="sub-en"></div>
+    <div id="sub-hi"></div>
+    <div class="bottom-nav">
+      <button onclick="prevModule()">⬅ Prev Module</button>
+      <div id="formula-pill"></div>
+      <button onclick="nextModule()">Next Module ➡</button>
+    </div>
+  </footer>
+
+  <!-- Three.js ES Modules CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. PROCEDURAL PBR TEXTURES (OFFLINE READY — ZERO EXTERNAL IMAGE LINKS)
+    // =========================================================================
+    function createGridRoughnessTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#b0b0b0';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = '#404040';
+      ctx.lineWidth = 4;
+      for (let i = 0; i <= 512; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(14, 14);
+      return tex;
+    }
+
+    function createBrushedMetalTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#888888';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y++) {
+        const v = 110 + Math.floor(Math.random() * 45);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(0, y, 256, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeTextSprite(text, color = '#ffffff', bg = 'rgba(15,23,42,0.85)', scale = 2.6) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(10, 14, 492, 100, 22);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.font = 'bold 34px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 66);
+
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(scale, scale * 0.25, 1);
+      return sprite;
+    }
+
+    // =========================================================================
+    // 2. THREE.JS STUDIO SCENE, CAMERA, RENDERER & SOFT SHADOWS
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b14);
+    scene.fog = new THREE.FogExp2(0x070b14, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 140);
+    camera.position.set(0, 6.2, 14.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    // SOFT SHADOWS + PBR FILMIC TONE MAPPING
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
+    controls.minDistance = 5;
+    controls.maxDistance = 30;
+    controls.target.set(0, 1.8, 0);
+
+    // THREE-POINT STUDIO PBR LIGHTING
+    const hemiLight = new THREE.HemisphereLight(0xcbe8ff, 0x0f172a, 0.85);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.5);
+    keyLight.position.set(10, 16, 11);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 48;
+    const d = 14;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.radius = 4.5; // Ultra-soft shadow penumbra
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.35);
+    rimLight.position.set(-12, 8, -10);
+    scene.add(rimLight);
+
+    const fillPoint = new THREE.PointLight(0x818cf8, 1.8, 28);
+    fillPoint.position.set(-6, 5, 6);
+    scene.add(fillPoint);
+
+    // STUDIO PBR FLOOR WITH PROCEDURAL ROUGHNESS MAP
+    const floorTex = createGridRoughnessTexture();
+    const metalTex = createBrushedMetalTexture();
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(36, 64),
+      new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        roughness: 0.72,
+        roughnessMap: floorTex,
+        metalness: 0.25
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.02;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const ringGlow = new THREE.Mesh(
+      new THREE.RingGeometry(7.2, 7.35, 64),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+    );
+    ringGlow.rotation.x = -Math.PI / 2;
+    ringGlow.position.y = 0.01;
+    scene.add(ringGlow);
+
+    // AMBIENT FLOATING DATA PARTICLES
+    const pGeo = new THREE.BufferGeometry();
+    const pCount = 240;
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      pPos[i * 3] = (Math.random() - 0.5) * 34;
+      pPos[i * 3 + 1] = Math.random() * 14 + 0.5;
+      pPos[i * 3 + 2] = (Math.random() - 0.5) * 34;
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const particles = new THREE.Points(
+      pGeo,
+      new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.07, transparent: true, opacity: 0.55 })
+    );
+    scene.add(particles);
+
+    // =========================================================================
+    // 3. PBR MATERIAL LIBRARY
+    // =========================================================================
+    const PBR = {
+      cyan: new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, metalness: 0.25, roughness: 0.18, clearcoat: 0.9, clearcoatRoughness: 0.12 }),
+      indigo: new THREE.MeshPhysicalMaterial({ color: 0x6366f1, metalness: 0.3, roughness: 0.22, clearcoat: 0.85 }),
+      emerald: new THREE.MeshPhysicalMaterial({ color: 0x10b981, metalness: 0.22, roughness: 0.22, clearcoat: 0.85 }),
+      amber: new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, metalness: 0.32, roughness: 0.2, clearcoat: 0.8 }),
+      rose: new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, metalness: 0.3, roughness: 0.2, clearcoat: 0.9 }),
+      violet: new THREE.MeshPhysicalMaterial({ color: 0xa855f7, metalness: 0.28, roughness: 0.22, clearcoat: 0.85 }),
+      chrome: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.18, roughnessMap: metalTex }),
+      darkSteel: new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.78, roughness: 0.32, roughnessMap: metalTex }),
+      glass: new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, metalness: 0.05, roughness: 0.08, transmission: 0.72, transparent: true, opacity: 0.38 }),
+      gold: new THREE.MeshPhysicalMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2, clearcoat: 0.6 })
+    };
+
+    // =========================================================================
+    // 4. ANIMATED 3D AI GUIDE ("AWYAN" FLOATING PBR BOT)
+    // =========================================================================
+    const guideBot = new THREE.Group();
+    const botBody = new THREE.Mesh(new THREE.SphereGeometry(0.45, 32, 32), PBR.chrome);
+    botBody.castShadow = true;
+    guideBot.add(botBody);
+
+    const botVisor = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.38, 0.38, 0.22, 32, 1, false, -Math.PI * 0.4, Math.PI * 0.8),
+      new THREE.MeshStandardMaterial({ color: 0x020617, emissive: 0x38bdf8, emissiveIntensity: 0.7, roughness: 0.1, metalness: 0.5 })
+    );
+    botVisor.rotation.y = Math.PI / 2;
+    botVisor.position.z = 0.08;
+    guideBot.add(botVisor);
+
+    const botHalo = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.04, 16, 48), PBR.cyan);
+    botHalo.rotation.x = Math.PI / 2.2;
+    guideBot.add(botHalo);
+
+    const guideTag = makeTextSprite('AI Guide • Awyan', '#7dd3fc', 'rgba(7,11,20,0.85)', 1.9);
+    guideTag.position.y = 0.95;
+    guideBot.add(guideTag);
+
+    guideBot.position.set(-5.8, 3.2, 2.5);
+    scene.add(guideBot);
+
+    // =========================================================================
+    // 5. COMPLETE 11-MODULE SYLLABUS DATABASE (ALL 13 PAGES OF PDF)
+    // =========================================================================
+    const MODULES = [
+      {
+        short: "ML Types & 5 Rules",
+        tag: "Module 1 / 11 • Pages 1–2",
+        title: "3 Ways Computers Learn & 5 Golden Rules",
+        subEn: "Machine Learning has 3 types: Supervised (labeled answers), Unsupervised (grouping patterns), and Reinforcement (rewards). Before coding, define Target (y), Features (X), and one row per entity.",
+        subHi: "Machine Learning 3 प्रकार की होती है: Supervised (जहाँ उत्तर पता हो), Unsupervised (समान ग्रुप बनाना), और Reinforcement (इनाम से सीखना)। कोड से पहले Target (y), Features (X) और हर रो का मतलब तय करें।",
+        formula: "Target = y (to predict) | Features = X (known clues) | Group multi-row logs per customer first!",
+        notes: [
+          {
+            head: "1. Three Ways a Computer Learns",
+            en: "• Supervised Learning: Every row has the answer (e.g., house price, customer churn).\n• Unsupervised Learning: No answer column — groups similar rows or spots anomalies.\n• Reinforcement Learning: An agent takes actions and learns from rewards over time (like games).",
+            hi: "• Supervised: हर रो में सही जवाब (label) होता है।\n• Unsupervised: कोई जवाब नहीं होता, मॉडल खुद पैटर्न या ग्रुप ढूँढता है।\n• Reinforcement: एजेंट एक्शन लेता है और रिवॉर्ड/पेनल्टी से सीखता है।"
+          },
+          {
+            head: "2. Setting Up a Problem Properly",
+            en: "Decide 3 things first: Target (y), Features (X known BEFORE the event), and what one row represents. If a customer has multiple call-log rows, group to 1 row per customer BEFORE splitting so the same customer never leaks into both train & test.",
+            hi: "पहले 3 चीज़ें तय करें: Target (y), Features (X जो घटना से पहले पता हों), और एक रो क्या दर्शाती है। अगर एक कस्टमर की कई रो हैं, तो स्प्लिट करने से पहले उन्हें ग्रुप करें।"
+          },
+          {
+            type: "tip",
+            head: "3. The 5 Simple Rules to Always Remember",
+            en: "1) Split data FIRST — lock away test set.\n2) Learn preprocessing on training data ONLY.\n3) Never trust 100% training score (it usually memorized!).\n4) Use the test set ONLY ONCE at the very end.\n5) Always compare against a simple baseline (mean or most common class).",
+            hi: "1) पहले डेटा बाँटें (Test लॉक करें)। 2) Scaler सिर्फ Train पर fit करें। 3) 100% Training Score पर भरोसा न करें। 4) Test Set आखिरी में सिर्फ एक बार खोलें। 5) हमेशा Simple Baseline से तुलना करें।"
+          }
+        ],
+        code: `# Problem Setup & Baseline Check
+# Target (y): what we want to predict
+# Features (X): clues known BEFORE the event
+
+# If multiple rows per customer exist, aggregate FIRST:
+# df_cust = df.groupby("customer_id").agg({"calls": "count", "churn": "max"})
+
+from sklearn.dummy import DummyClassifier
+baseline = DummyClassifier(strategy="most_frequent").fit(X_tr, y_tr)
+print("Simple Baseline Accuracy:", baseline.score(X_val, y_val))`
+      },
+
+      {
+        short: "60/20/20 Split & Leakage",
+        tag: "Module 2 / 11 • Pages 2–3",
+        title: "Train/Val/Test Split, Data Leakage & Seed",
+        subEn: "Think of ML like an exam: Train (60%) = Practice questions, Validation (20%) = Mock test for tuning, Test (20%) = Final exam opened ONCE. Never scale before splitting!",
+        subHi: "ML को परीक्षा की तरह समझें: Train (60%) = अभ्यास, Validation (20%) = मॉक टेस्ट (ट्यूनिंग), और Test (20%) = फाइनल एग्जाम (सिर्फ एक बार खोलें)। स्प्लिट से पहले कभी स्केलिंग न करें!",
+        formula: "60% Train (fit)  |  20% Val (tune)  |  20% Test (lock!)  |  random_state = 42",
+        notes: [
+          {
+            head: "The Exam Analogy (60 / 20 / 20)",
+            en: "• Training set (60%): Practice questions where the model learns patterns.\n• Validation set (20%): Mock test to compare models & tune settings.\n• Test set (20%): Final exam — keep locked away and check only ONCE for an honest score.",
+            hi: "• Train (60%): मॉडल यहाँ से पैटर्न सीखता है।\n• Validation (20%): अलग-अलग मॉडल और सेटिंग्स चेक करने के लिए।\n• Test (20%): असली ईमानदार स्कोर के लिए अंत में सिर्फ 1 बार इस्तेमाल करें।"
+          },
+          {
+            type: "warn",
+            head: "Data Leakage & random_state=42",
+            en: "Data leakage occurs when test-set info sneaks into training — e.g., scaling the entire dataset before splitting. Even ONE extreme outlier in Test distorts Training scale! Always set random_state=42 for reproducible splits.",
+            hi: "Data Leakage तब होता है जब Test डेटा की जानकारी Training में लीक हो जाए (जैसे पूरे डेटा पर Scaler चलाना)। हमेशा random_state=42 रखें ताकि हर बार एक जैसा स्प्लिट मिले।"
+          }
+        ],
+        code: `from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+# 1. Lock away 20% test set, then split remaining 80% into 60% train / 20% val
+X_rest, X_test, y_rest, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+X_tr, X_val, y_tr, y_val = train_test_split(
+    X_rest, y_rest, test_size=0.25, random_state=42
+)
+
+# 2. Fit scaler ONLY on training rows, then transform train, val, and test
+scaler = StandardScaler().fit(X_tr)
+X_tr_s = scaler.transform(X_tr)
+X_val_s = scaler.transform(X_val)
+X_test_s = scaler.transform(X_test)`
+      },
+
+      {
+        short: "Linear Reg, SSE & RMSE",
+        tag: "Module 3 / 11 • Pages 3–4",
+        title: "Linear Regression, Least Squares, MAE & RMSE",
+        subEn: "Linear Regression finds the straight line with the smallest Sum of Squared Errors (SSE). Squaring stops +/- errors cancelling and punishes big misses. Watch out for extrapolation!",
+        subHi: "Linear Regression वह सीधी लाइन चुनता है जिसका Sum of Squared Errors (SSE) सबसे कम हो। स्क्वायर करने से बड़ी गलतियों पर ज्यादा सजा मिलती है। ट्रेनिंग रेंज के बाहर (Extrapolation) भविष्यवाणी न करें!",
+        formula: "ŷ = intercept + slope × x  |  MAE = avg(|err|)  |  RMSE = √avg(err²) ≥ MAE",
+        notes: [
+          {
+            head: "Slope, Intercept & Least Squares (SSE)",
+            en: "• Slope: Average change in prediction when x rises by +1 unit (mention units; correlation ≠ causation).\n• Intercept: Value when x=0 (don't read literally if 0 sq ft never occurs).\n• Least Squares: Minimizes SSE so +/- misses don't cancel and big errors are penalized harder.",
+            hi: "• Slope: x के +1 बढ़ने पर y में औसत बदलाव (correlation का मतलब causation नहीं होता)।\n• Intercept: जब x=0 हो।\n• Least Squares: SSE को सबसे कम करता है ताकि बड़ी गलतियाँ पकड़ी जाएँ।"
+          },
+          {
+            head: "Multiple Features, MAE vs RMSE & Extrapolation",
+            en: "• Multiple features (ŷ = b₀ + c₁x₁ + c₂x₂...): Each c shows +1 change holding others fixed.\n• MAE = typical miss. RMSE = √(avg(err²)), always ≥ MAE, punishes big misses extra.\n• Extrapolation warning: Don't predict a 5,000 sq ft house if trained only on 400–2,000 sq ft!",
+            hi: "• MAE सामान्य औसत गलती दिखाता है, जबकि RMSE बड़ी गलतियों को ज्यादा दंड देता है (हमेशा RMSE ≥ MAE)।\n• Extrapolation चेतावनी: अगर मॉडल 400–2000 sq ft पर ट्रेन हुआ है, तो 5000 sq ft का अनुमान गलत होगा।"
+          }
+        ],
+        code: `from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+
+# sklearn always needs 2-D X: use double brackets df[["area_sqft"]]
+lr = LinearRegression().fit(X_tr, y_tr)
+preds = lr.predict(X_val)
+
+mae = mean_absolute_error(y_val, preds)
+rmse = root_mean_squared_error(y_val, preds)
+print(f"MAE: {mae:.2f} | RMSE: {rmse:.2f}")`
+      },
+
+      {
+        short: "Overfitting, Ridge & Lasso",
+        tag: "Module 4 / 11 • Pages 4–5",
+        title: "Underfitting vs Overfitting, Ridge (L2) & Lasso (L1)",
+        subEn: "Adding noisy features always lowers training error, causing Overfitting! Use the 3D Lab slider to watch Bias-Variance shift. Ridge shrinks all weights; Lasso sets useless weights to 0.",
+        subHi: "फालतू फीचर्स जोड़ने से Training Error हमेशा घटती है, जिससे Overfitting होती है! 3D Lab स्लाइडर से Underfit से Overfit का बदलाव देखें। Ridge सभी वेट कम करता है, Lasso बेकार फीचर्स को 0 कर देता है।",
+        formula: "Ridge (L2): + α·Σ(c²)  |  Lasso (L1): + α·Σ(|c|)  |  Scale on Train FIRST!",
+        labType: "complexity",
+        notes: [
+          {
+            head: "Underfitting (High Bias) vs Overfitting (High Variance)",
+            en: "• Underfitting (too simple): Both training error AND validation error are high.\n• Good Fit: Lowest validation error sweet spot.\n• Overfitting (too complex): Training error is tiny, but validation error shoots up because the model memorizes noise.",
+            hi: "• Underfitting (ज्यादा सिंपल): Train और Validation दोनों एरर ज्यादा होते हैं।\n• Overfitting (ज्यादा कॉम्प्लेक्स): Train एरर बहुत कम, पर Validation एरर बहुत ज्यादा बढ़ जाता है।"
+          },
+          {
+            head: "Ridge (L2) vs Lasso (L1) Regularization",
+            en: "• Ridge (L2): Adds alpha × sum(c²). Shrinks all weights, keeps every column. Best when many features each help a little.\n• Lasso (L1): Adds alpha × sum(|c|). Shrinks weights AND sets useless columns to exact 0. Best when only a few features matter.",
+            hi: "• Ridge (L2): सभी वेट को छोटा करता है और हर कॉलम रखता है।\n• Lasso (L1): बेकार कॉलम का वेट 0 करके उन्हें हटा देता है। बड़ा alpha = सिंपल मॉडल (बहुत बड़ा alpha underfit कर देगा)।"
+          },
+          {
+            type: "warn",
+            head: "Mandatory Scaling Rule",
+            en: "Always scale features (on train only!) before Ridge or Lasso. Otherwise columns with larger numeric units get penalized unfairly.",
+            hi: "Ridge या Lasso से पहले हमेशा StandardScaler (सिर्फ Train पर) लगाएँ, वरना बड़े नंबर वाले कॉलम पर गलत पेनल्टी लगेगी।"
+          }
+        ],
+        code: `from sklearn.linear_model import Ridge, Lasso
+
+# Scale first (on train only), then tune alpha on validation
+ridge = Ridge(alpha=10).fit(X_tr_s, y_tr)
+lasso = Lasso(alpha=2).fit(X_tr_s, y_tr)
+
+# See how many features Lasso kept (non-zero weights)
+kept_features = (lasso.coef_ != 0).sum()
+print("Features kept by Lasso:", kept_features)`
+      },
+
+      {
+        short: "Logistic Reg & Sigmoid",
+        tag: "Module 5 / 11 • Page 5",
+        title: "Logistic Regression, Sigmoid Curve & Odds",
+        subEn: "A straight line fails for yes/no categories (it can predict -20% or 140%). Logistic Regression passes linear score z through the S-shaped Sigmoid to output a clean probability between 0 and 1.",
+        subHi: "हाँ/ना (Yes/No) वाले सवालों में सीधी लाइन फेल हो जाती है (वह -20% या 140% बता सकती है)। Logistic Regression स्कोर z को S-आकार के Sigmoid कर्व से गुज़ारकर 0 और 1 के बीच Probability देता है।",
+        formula: "Sigmoid: p = 1 / (1 + e^-z)  |  Odds = p / (1 - p)  |  +1 unit multiplies Odds by e^coef",
+        notes: [
+          {
+            head: "From Linear Score z to Probability p",
+            en: "• Positive class (1) simply means the event you are searching for (e.g., churn, fraud, disease) — NOT 'good'!\n• Always encode targets as 0 and 1, and check model.classes_.\n• Default cutoff: predict() outputs 1 whenever probability > 0.5.",
+            hi: "• Positive Class (1) का मतलब वह घटना है जिसे आप ढूँढ रहे हैं (जैसे बीमारी या फ्रॉड), इसका मतलब 'अच्छा' नहीं होता।\n• हमेशा model.classes_ चेक करें। डिफ़ॉल्ट कटऑफ 0.5 होता है।"
+          },
+          {
+            type: "warn",
+            head: "Reading Coefficients Correctly (Odds Multiplier)",
+            en: "Going up by +1 in a feature adds c to log-odds and MULTIPLIES the odds by e^c. NEVER say 'it adds c to the probability'!",
+            hi: "किसी फीचर में +1 बढ़ने पर log-odds में c जुड़ता है और Odds, e^c से गुणा (multiply) होता है। कभी यह न कहें कि 'Probability में c जुड़ता है'!"
+          }
+        ],
+        code: `import numpy as np
+from sklearn.linear_model import LogisticRegression
+
+clf = LogisticRegression().fit(X_tr, y_tr)
+print("Classes order:", clf.classes_)
+
+odds_mult = np.exp(clf.coef_[0])        # odds multiplier per +1 unit
+probs = clf.predict_proba(X_test)[:, 1] # probability of class 1
+preds = clf.predict(X_test)             # default 0.5 threshold`
+      },
+
+      {
+        short: "Confusion Matrix & F1",
+        tag: "Module 6 / 11 • Pages 5–6",
+        title: "Confusion Matrix, Precision, Recall, F1 & Thresholds",
+        subEn: "On rare classes (like 10% TB), saying 'No' to everyone gives 90% accuracy yet catches 0 patients! Move the Threshold slider in the 3D Lab to see Precision vs Recall trade off live.",
+        subHi: "अगर सिर्फ 10% मरीजों को TB है, तो सबको 'No' बोलने वाला आलसी मॉडल 90% सटीक दिखेगा पर एक भी मरीज नहीं पकड़ेगा! 3D Lab में Threshold स्लाइडर हिलाकर Precision और Recall का बदलाव देखें।",
+        formula: "Prec = TP/(TP+FP)  |  Rec = TP/(TP+FN)  |  F1 = 2·P·R/(P+R)  |  sklearn: [[TN,FP],[FN,TP]]",
+        labType: "threshold",
+        notes: [
+          {
+            head: "Confusion Matrix & Easy Memory Trick",
+            en: "sklearn layout: [[TN, FP], [FN, TP]] (TP is BOTTOM-RIGHT!).\n• Trick: 2nd letter = what model predicted (P/N). 1st letter = right or wrong (T/F).\n• FP = False Alarm. FN = Missed a real sick patient!",
+            hi: "sklearn में TP सबसे नीचे-दाईं ओर (bottom-right) होता है।\n• ट्रिक: दूसरा अक्षर = मॉडल ने क्या कहा (P/N), पहला अक्षर = सही कहा या गलत (T/F)। FN मतलब असली केस छूट गया!"
+          },
+          {
+            head: "Precision, Recall, F1 & Custom Thresholds",
+            en: "• Precision: When we raise an alarm, how often is it real?\n• Recall: Out of all real cases, how many did we catch?\n• F1 Score: High ONLY when both Precision & Recall are high.\n• Lowering threshold (0.5 → 0.3) boosts Recall but adds more false alarms (lower Precision). Pick threshold on Validation, NEVER Test!",
+            hi: "• Precision: अलार्म बजने पर कितनी बार असली केस था?\n• Recall: कुल असली केसों में से कितने पकड़े?\n• Threshold 0.5 से 0.3 करने पर Recall बढ़ता है लेकिन Precision घटता है। Threshold हमेशा Validation पर चुनें।"
+          }
+        ],
+        code: `from sklearn.metrics import confusion_matrix, precision_score, recall_score, f1_score
+
+cm = confusion_matrix(y_test, preds) # [[TN, FP], [FN, TP]]
+prec = precision_score(y_test, preds)
+rec = recall_score(y_test, preds)
+f1 = f1_score(y_test, preds)
+
+# Lower cutoff to catch more positives (pick cutoff on validation first!)
+preds_low = (probs >= 0.3).astype(int)`
+      },
+
+      {
+        short: "Decision Trees & Gini",
+        tag: "Module 7 / 11 • Page 7",
+        title: "Decision Trees, Gini Impurity & Overfitting",
+        subEn: "A Decision Tree asks a chain of yes/no questions on one column at a time, picking the split with the lowest Gini Impurity. Trees need NO feature scaling, but deep trees memorize training data!",
+        subHi: "Decision Tree एक-एक कॉलम पर हाँ/ना के सवाल पूछकर सबसे शुद्ध (pure) ग्रुप बनाता है, जिसके लिए Gini Impurity का उपयोग होता है। इन्हें Feature Scaling की ज़रूरत नहीं होती, पर ज्यादा गहरा पेड़ रट्टा (overfit) मार लेता है।",
+        formula: "Gini = 1 - p² - (1 - p)²  (0 = pure, 0.5 = 50/50 mixed)  |  No scaling needed!",
+        notes: [
+          {
+            head: "Gini Impurity & Tree Rules",
+            en: "• Checks all columns and picks the split making groups purest (Gini = 0 means 100% pure; 0.5 means 50/50 mixed).\n• Zero feature scaling needed for ANY tree-based model.\n• Unlimited depth splits until every leaf is pure → 100% train accuracy but poor generalization.",
+            hi: "• Gini = 0 का मतलब पूरी तरह शुद्ध ग्रुप और 0.5 मतलब 50/50 मिक्स।\n• किसी भी Tree मॉडल में Scaling की ज़रूरत नहीं होती।\n• गहराई कंट्रोल करने के लिए max_depth और min_samples_leaf सेट करें।"
+          },
+          {
+            type: "tip",
+            head: "Hyperparameter vs Parameter",
+            en: "• Hyperparameter: Anything YOU type BEFORE fit() — e.g., max_depth, min_samples_leaf.\n• Parameter: Anything LEARNED automatically DURING fit() — e.g., the split cutoff values.",
+            hi: "• Hyperparameter: जो आप fit() से पहले खुद लिखते हैं (जैसे max_depth)।\n• Parameter: जो मॉडल fit() के दौरान डेटा से खुद सीखता है (जैसे कटऑफ वैल्यू)।"
+          }
+        ],
+        code: `from sklearn.tree import DecisionTreeClassifier
+
+# Control overfitting with max_depth & min_samples_leaf
+tree = DecisionTreeClassifier(
+    max_depth=4,
+    min_samples_leaf=10,
+    random_state=42
+).fit(X_tr, y_tr)`
+      },
+
+      {
+        short: "RF, Boosting & XGBoost",
+        tag: "Module 8 / 11 • Pages 7–8",
+        title: "Bagging (Random Forest) vs Boosting (GB, XGBoost, LGBM)",
+        subEn: "Bagging (Random Forest) grows independent trees on bootstrap samples + random features and takes a majority vote. Boosting (AdaBoost, GB, XGBoost) builds trees sequentially so each new tree fixes past mistakes.",
+        subHi: "Bagging (Random Forest) में अलग-अलग पेड़ बनते हैं जो मिलकर Majority Vote देते हैं। Boosting (AdaBoost, GB, XGBoost) में एक के बाद एक पेड़ बनते हैं और हर नया पेड़ पिछले की गलतियाँ सुधारता है।",
+        formula: "GB: new = old + lr × tree  |  XGBoost: eval_set=[(tr), (val)] (Val LAST!)  |  LGBM: num_leaves",
+        notes: [
+          {
+            head: "Bagging & Random Forest",
+            en: "• Bootstrap sample: Pick n rows with repeats (~2/3 unique rows).\n• Random Forest = Bagging + random √p columns at each split so trees stay diverse and errors cancel out.\n• Use a small tree when humans must read rules; use Random Forest for steady predictions.",
+            hi: "• Random Forest हर पेड़ को अलग Bootstrap सैंपल और हर स्प्लिट पर रैंडम √p कॉलम देता है ताकि सभी पेड़ एक जैसे न बनें।"
+          },
+          {
+            head: "AdaBoost vs Gradient Boosting",
+            en: "• AdaBoost: Tiny 1-split trees ('stumps') in sequence, putting heavier weight on misclassified rows.\n• Gradient Boosting: Fits each small tree to leftover residuals: new = old + learning_rate × tree. Smaller learning_rate needs more n_estimators — tune together!",
+            hi: "• AdaBoost छोटे 1-स्प्लिट stumps बनाता है और गलत रो पर ज्यादा वज़न देता है।\n• Gradient Boosting बची हुई गलतियों को धीरे-धीरे सुधारता है (learning_rate और n_estimators साथ ट्यून करें)।"
+          },
+          {
+            type: "tip",
+            head: "Tuning XGBoost & LightGBM",
+            en: "• Early stopping: Stop if validation doesn't improve for N rounds. Put VALIDATION LAST in eval_set! (best_iteration starts at 0).\n• Stop overfitting: max_depth=3, subsample=0.8, reg_lambda=10.\n• Native NaN & Categories: Convert text to pandas 'category' + enable_categorical=True (don't number 0,1,2).\n• XGBoost grows level-by-level (max_depth); LightGBM splits best leaf first (num_leaves).",
+            hi: "• XGBoost में early_stopping_rounds के लिए Validation सेट को eval_set में सबसे आखिरी रखें!\n• NaN अपने आप हैंडल होता है और टेक्स्ट कैटेगरी के लिए enable_categorical=True यूज़ करें। LightGBM leaf-wise (num_leaves) बढ़ता है।"
+          }
+        ],
+        code: `from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from xgboost import XGBRegressor
+
+rf = RandomForestClassifier(n_estimators=100, random_state=42).fit(X_tr, y_tr)
+gb = GradientBoostingClassifier(learning_rate=0.1, n_estimators=100, random_state=42).fit(X_tr, y_tr)
+
+# Tuned XGBoost with early stopping + native categories
+xgb = XGBRegressor(
+    n_estimators=500, early_stopping_rounds=10,
+    max_depth=3, subsample=0.8, reg_lambda=10,
+    enable_categorical=True, random_state=42
+)
+# Validation set MUST be last in eval_set!
+xgb.fit(X_tr, y_tr, eval_set=[(X_tr, y_tr), (X_val, y_val)], verbose=False)
+preds = xgb.predict(X_test)  # uses best_iteration automatically`
+      },
+
+      {
+        short: "Scaling, KNN & Linear SVM",
+        tag: "Module 9 / 11 • Pages 8–9",
+        title: "Distance Models: Mandatory Scaling, KNN & Linear SVM",
+        subEn: "KNN and SVM rely on distances — without scaling, kilometres drown out kilograms! Linear SVM finds the Widest Street (margin) guided only by Support Vectors. Adjust C in the 3D Lab!",
+        subHi: "KNN और SVM दूरी (distance) पर काम करते हैं — बिना Scaling के किलोमीटर के आगे किलोग्राम दब जाएगा! Linear SVM दो क्लासेस के बीच सबसे चौड़ी सड़क (Margin) बनाता है। 3D Lab में C बदलकर सड़क देखें!",
+        formula: "StandardScaler = (x - mean)/std  |  KNN: odd k (3,5,15)  |  SVM: Small C = Wide, Large C = Strict",
+        labType: "svm",
+        notes: [
+          {
+            head: "Why Scaling Is Mandatory + KNN",
+            en: "• Changing kg to grams flips unscaled predictions! Always fit StandardScaler on train only (mean 0, spread 1).\n• KNN stores ALL training rows, measures straight-line distances, and takes majority vote of k closest points.\n• Pick odd k (3, 5, 15) for yes/no to avoid ties. k=1 memorizes noise; huge k smooths out real patterns.",
+            hi: "• बिना Scaling के यूनिट बदलने (kg से gram) पर प्रिडिक्शन पलट जाते हैं!\n• KNN पूरा ट्रेनिंग डेटा स्टोर करता है और k सबसे नजदीकी पड़ोसियों से वोट लेता है। टाई से बचने के लिए विषम (odd) k चुनें।"
+          },
+          {
+            head: "Linear SVM ('The Widest Street') & Strictness C",
+            en: "• Picks the line in the middle of the widest empty street (margin). Only Support Vectors on/inside edges move the line!\n• Small C (0.01): Forgiving → wide street, more train errors, can underfit.\n• Large C (100): Strict → narrow street, avoids train errors, can overfit.\n• Compact: SVM stores only ONE line (unlike KNN storing every row).",
+            hi: "• सिर्फ सड़क के किनारे बैठे Support Vectors ही लाइन तय करते हैं।\n• छोटा C = चौड़ी सड़क (उदार, underfit संभव)। बड़ा C = पतली सड़क (सख्त, overfit संभव)। SVM सिर्फ एक लाइन स्टोर करता है।"
+          }
+        ],
+        code: `from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import SVC
+
+scaler = StandardScaler().fit(X_tr)  # learn mean & spread on train ONLY
+X_tr_s, X_test_s = scaler.transform(X_tr), scaler.transform(X_test)
+
+knn = KNeighborsClassifier(n_neighbors=5).fit(X_tr_s, y_tr)
+svm = SVC(kernel="linear", C=1).fit(X_tr_s, y_tr)
+
+# SVM decision score: 0 = middle line, +1 / -1 = street edges
+scores = svm.decision_function(X_test_s)
+num_support_vectors = len(svm.support_)`
+      },
+
+      {
+        short: "5-Fold CV, Pipelines & Rare",
+        tag: "Module 10 / 11 • Pages 10–11",
+        title: "Stratified 5-Fold CV, Pipelines, GridSearchCV & Rare Classes",
+        subEn: "Don't trust one lucky split! 5-Fold Stratified CV tests every training row once while preserving rare class ratios. Pipelines refit the scaler inside each fold automatically with zero leakage.",
+        subHi: "एक लकी स्प्लिट पर भरोसा न करें! 5-Fold Stratified CV हर ट्रेनिंग रो को टेस्ट करता है और रेयर क्लास का अनुपात बनाए रखता है। Pipeline हर फोल्ड में Scaler को बिना लीकेज के अपने आप री-फिट करता है।",
+        formula: "Balanced Weight = total / (2 × class_rows)  |  Pipeline Grid: 'svm__C' (double underscore!)",
+        notes: [
+          {
+            head: "1. Stratified 5-Fold Cross-Validation & Pipelines",
+            en: "• Slices training data into 5 equal folds; trains 5 times holding out 1 fold each round, then averages.\n• For rare classes (e.g., 10% fraud), always use stratify=y and StratifiedKFold.\n• Pipeline chains scaler + model so scaler refits ONLY on each round's training folds — zero leakage!",
+            hi: "• डेटा को 5 भागों में बाँटकर 5 बार ट्रेन और टेस्ट किया जाता है।\n• रेयर क्लास के लिए हमेशा stratify=y और StratifiedKFold लगाएँ। Pipeline से Scaling Leakage अपने आप खत्म हो जाता है।"
+          },
+          {
+            head: "2. GridSearchCV & class_weight='balanced'",
+            en: "• GridSearchCV tests every setting combo via CV on X_train and retrains winner on all X_train. Total fits = combos × folds.\n• Naming rule: DOUBLE underscore ('svm__C').\n• class_weight='balanced' makes rare rows count heavier (total / 2×class_rows), boosting Recall & F1 (simpler than SMOTE).",
+            hi: "• GridSearchCV में Pipeline पैरामीटर के लिए हमेशा डबल अंडरस्कोर ('svm__C') लिखें।\n• class_weight='balanced' रेयर केस (जैसे फ्रॉड) को ज्यादा महत्व देता है जिससे Recall और F1 बेहतर होता है।"
+          }
+        ],
+        code: `from sklearn.model_selection import train_test_split, StratifiedKFold, GridSearchCV
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+from sklearn.metrics import confusion_matrix
+
+# 1. Stratified split: lock away 20% test set first
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, stratify=y, random_state=42
+)
+
+# 2. Chain scaler + model inside a Pipeline (zero leakage inside CV)
+pipe = Pipeline([("scale", StandardScaler()), ("svm", SVC(kernel="linear"))])
+folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+# 3. Search settings with CV on X_train only (double underscore: step__param!)
+grid = {"svm__C": [0.1, 1, 10, 100], "svm__class_weight": [None, "balanced"]}
+search = GridSearchCV(pipe, grid, cv=folds, scoring="f1").fit(X_train, y_train)
+
+# 4. Open test set ONCE at the very end
+print("Best:", search.best_params_, "| CV F1:", round(search.best_score_, 3))
+print(confusion_matrix(y_test, search.predict(X_test)))`
+      },
+
+      {
+        short: "Cheat Sheet & 8 Mistakes",
+        tag: "Module 11 / 11 • Pages 12–13",
+        title: "Master Cheat Sheet, Metric Picker & Top 8 Mistakes",
+        subEn: "Compare all 9 models at a glance: Scaling requirements, tuning knobs, and metric selection. Memorize the Top 8 Mistakes to ace any ML exam or real-world competition!",
+        subHi: "सभी 9 मॉडल्स की तुलना एक नज़र में देखें: किसमें Scaling चाहिए, कौन से पैरामीटर ट्यून करने हैं, और वे टॉप 8 गलतियाँ जिनसे आपको हमेशा बचना है!",
+        formula: "Numbers → MAE/RMSE  |  Balanced → Accuracy  |  Rare → Recall, Precision, F1 + stratify=y",
+        isCheatSheet: true,
+        notes: [
+          {
+            type: "tip",
+            head: "Quick Metric Picker",
+            en: "• Predicting numbers: MAE (typical miss) or RMSE (punishes big misses).\n• Balanced categories: Accuracy (compare against majority baseline).\n• Rare categories (fraud/disease): Ignore raw accuracy! Use Recall, Precision, F1 + stratify=y + class_weight='balanced' or lower threshold.",
+            hi: "• नंबर प्रिडिक्ट करना: MAE या RMSE। • बैलेंस्ड कैटेगरी: Accuracy। • रेयर कैटेगरी (फ्रॉड/बीमारी): Accuracy छोड़ें; Recall, Precision, F1 और stratify=y चुनें।"
+          },
+          {
+            type: "warn",
+            head: "Top 8 Mistakes to Avoid (Page 13)",
+            en: "1) Scaling before splitting (use Pipeline!).\n2) Tuning on the test set.\n3) Trusting accuracy on rare classes (90% acc can = 0% recall).\n4) Skipping scaling for Ridge, Lasso, KNN, SVM.\n5) Misreading sklearn confusion matrix (Class 0 first → TP is bottom-right).\n6) Wrong eval_set order in XGBoost (put Validation LAST).\n7) Numbering text categories 0,1,2 (use pandas category + enable_categorical=True).\n8) Single underscore in Pipeline grids (ALWAYS use double: 'svm__C').",
+            hi: "1) स्प्लिट से पहले स्केलिंग। 2) टेस्ट सेट पर ट्यूनिंग। 3) रेयर क्लास पर Accuracy देखना। 4) Ridge/Lasso/KNN/SVM में स्केलिंग भूलना। 5) Confusion Matrix गलत पढ़ना (TP नीचे-दाईं ओर)। 6) XGBoost eval_set में Val को लास्ट न रखना। 7) टेक्स्ट कैटेगरी को 0,1,2 नंबर देना। 8) Pipeline ग्रिड में सिंगल अंडरस्कोर लगाना (हमेशा 'svm__C')।"
+          }
+        ],
+        code: `# MASTER CHECKLIST BEFORE SUBMITTING ANY ML MODEL:
+# [x] 1. Split FIRST with random_state=42 (and stratify=y if rare class)
+# [x] 2. Scale ONLY inside Pipeline or on X_train ONLY
+# [x] 3. Compare against Dummy baseline
+# [x] 4. Tune hyperparameters via StratifiedKFold / Validation ONLY
+# [x] 5. Pick right metric (RMSE / F1 / Recall) & check confusion_matrix
+# [x] 6. Open X_test ONCE at the very end!`
+      }
+    ];
+
+    // =========================================================================
+    // 6. 3D SCENE BUILDER FOR ALL 11 MODULES + LIVE LAB STATE
+    // =========================================================================
+    const stageGroup = new THREE.Group();
+    scene.add(stageGroup);
+
+    let currentIdx = 0;
+    let animHooks = [];
+    let labState = { complexity: 0.45, threshold: 0.5, svmC: 1.0 };
+    let labRefs = {};
+
+    function clearStage() {
+      while (stageGroup.children.length > 0) {
+        stageGroup.remove(stageGroup.children[0]);
+      }
+      animHooks = [];
+      labRefs = {};
+    }
+
+    function addPedestal(x, z, r = 1.6, h = 0.25) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.08, h, 36), PBR.darkSteel);
+      p.position.set(x, h / 2, z);
+      p.castShadow = true;
+      p.receiveShadow = true;
+      stageGroup.add(p);
+      return p;
+    }
+
+    function buildModule3D(idx) {
+      clearStage();
+
+      // MODULE 1: 3 Learning Pillars (Supervised, Unsupervised, RL)
+      if (idx === 0) {
+        const pillars = [
+          { x: -3.6, label: 'Supervised (y)', mat: PBR.cyan, shape: 'box' },
+          { x: 0, label: 'Unsupervised', mat: PBR.violet, shape: 'cluster' },
+          { x: 3.6, label: 'Reinforcement', mat: PBR.amber, shape: 'torus' }
+        ];
+        pillars.forEach((p, i) => {
+          addPedestal(p.x, 0, 1.45, 0.35);
+          const lbl = makeTextSprite(p.label, '#f8fafc', 'rgba(15,23,42,0.88)', 2.4);
+          lbl.position.set(p.x, 3.7, 0);
+          stageGroup.add(lbl);
+
+          if (p.shape === 'box') {
+            const g = new THREE.Group();
+            for (let k = 0; k < 3; k++) {
+              const b = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 1.4), k === 2 ? PBR.emerald : p.mat);
+              b.position.y = 0.8 + k * 0.65;
+              b.castShadow = true;
+              g.add(b);
+            }
+            g.position.x = p.x;
+            stageGroup.add(g);
+            animHooks.push((t) => { g.rotation.y = Math.sin(t + i) * 0.4; });
+          } else if (p.shape === 'cluster') {
+            const g = new THREE.Group();
+            const offsets = [[-0.5,1.2,0.3],[0.5,1.5,-0.3],[0,2.1,0.4],[-0.4,2.3,-0.4],[0.5,2.5,0.2]];
+            offsets.forEach(([ox, oy, oz], j) => {
+              const s = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), j < 3 ? PBR.violet : PBR.indigo);
+              s.position.set(ox, oy, oz); s.castShadow = true; g.add(s);
+            });
+            g.position.x = p.x;
+            stageGroup.add(g);
+            animHooks.push((t) => { g.rotation.y = t * 0.65; });
+          } else {
+            const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.65, 0.2, 80, 16), p.mat);
+            knot.position.set(p.x, 1.85, 0);
+            knot.castShadow = true;
+            stageGroup.add(knot);
+            animHooks.push((t) => { knot.rotation.x = t * 0.7; knot.rotation.y = t * 0.9; });
+          }
+        });
+      }
+
+      // MODULE 2: 60 / 20 / 20 Split + Vault Lock + Leak Barrier
+      else if (idx === 1) {
+        const blocks = [
+          { w: 4.8, x: -2.8, mat: PBR.cyan, txt: 'TRAIN 60% (Fit Scaler)' },
+          { w: 1.7, x: 1.4, mat: PBR.amber, txt: 'VAL 20% (Tune)' },
+          { w: 1.7, x: 4.0, mat: PBR.rose, txt: 'TEST 20% (LOCKED!)' }
+        ];
+        blocks.forEach((b, i) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, 1.9, 2.3), b.mat);
+          m.position.set(b.x, 1.15, 0);
+          m.castShadow = true; m.receiveShadow = true;
+          stageGroup.add(m);
+          const sp = makeTextSprite(b.txt, '#ffffff', 'rgba(15,23,42,0.88)', 2.4);
+          sp.position.set(b.x, 2.75, 0);
+          stageGroup.add(sp);
+          animHooks.push((t) => { m.position.y = 1.15 + Math.sin(t * 2 + i * 1.3) * 0.14; });
+        });
+        // Glass Anti-Leak Shield before Test
+        const shield = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.4, 3.6), PBR.glass);
+        shield.position.set(2.75, 1.7, 0);
+        stageGroup.add(shield);
+
+        const lock = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.14, 16, 42), PBR.gold);
+        lock.position.set(4.0, 3.65, 0);
+        lock.castShadow = true;
+        stageGroup.add(lock);
+        animHooks.push((t) => { lock.rotation.y = t * 1.4; });
+      }
+
+      // MODULE 3: Linear Regression, SSE Residual Squares & Extrapolation Zone
+      else if (idx === 2) {
+        const pts = [[-4.2, 1.0], [-2.8, 1.9], [-1.3, 2.0], [0.2, 3.1], [1.6, 3.3], [2.9, 4.3]];
+        pts.forEach(([x, y], i) => {
+          const s = new THREE.Mesh(new THREE.SphereGeometry(0.3, 28, 28), PBR.amber);
+          s.position.set(x, y, 0.35);
+          s.castShadow = true;
+          stageGroup.add(s);
+
+          const predY = 2.65 + x * 0.44;
+          const err = Math.abs(y - predY);
+          // Residual bar + squared error visual
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, Math.max(err, 0.12), 0.12), PBR.rose);
+          bar.position.set(x, (y + predY) / 2, 0.35);
+          stageGroup.add(bar);
+
+          const sq = new THREE.Mesh(new THREE.BoxGeometry(Math.max(err, 0.15), Math.max(err, 0.15), 0.06), PBR.glass);
+          sq.position.set(x + err / 2, (y + predY) / 2, 0.35);
+          stageGroup.add(sq);
+        });
+
+        const line = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 10.5, 24), PBR.cyan);
+        line.position.set(0.3, 2.78, 0.35);
+        line.rotation.z = -Math.PI / 2 + 0.415;
+        line.castShadow = true;
+        stageGroup.add(line);
+
+        // Extrapolation Warning Zone
+        const danger = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.6, 2.2), new THREE.MeshPhysicalMaterial({
+          color: 0xf43f5e, transparent: true, opacity: 0.18, roughness: 0.2
+        }));
+        danger.position.set(4.6, 2.3, 0);
+        stageGroup.add(danger);
+        const warnLbl = makeTextSprite('Extrapolation Danger!', '#fda4af', 'rgba(69,10,10,0.85)', 2.4);
+        warnLbl.position.set(4.6, 4.9, 0);
+        stageGroup.add(warnLbl);
+      }
+
+      // MODULE 4: Bias-Variance U-Curve (Interactive Complexity Slider)
+      else if (idx === 3) {
+        const trainPts = [], valPts = [];
+        for (let i = 0; i <= 40; i++) {
+          const u = i / 40; // 0 to 1
+          const x = (u - 0.5) * 9.5;
+          const trY = 0.6 + 3.6 * Math.exp(-3.2 * u);
+          const valY = 1.2 + 7.5 * Math.pow(u - 0.45, 2) + 0.4 * Math.exp(-4 * u);
+          trainPts.push(new THREE.Vector3(x, trY, -0.5));
+          valPts.push(new THREE.Vector3(x, valY, 0.5));
+        }
+        const trTube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trainPts), 64, 0.13, 16, false), PBR.cyan);
+        const valTube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(valPts), 64, 0.14, 16, false), PBR.rose);
+        trTube.castShadow = valTube.castShadow = true;
+        stageGroup.add(trTube, valTube);
+
+        // Good Fit Green Zone
+        const goodZone = new THREE.Mesh(new THREE.BoxGeometry(1.8, 4.6, 2.4), new THREE.MeshPhysicalMaterial({
+          color: 0x10b981, transparent: true, opacity: 0.18, roughness: 0.15
+        }));
+        goodZone.position.set(-0.47, 2.3, 0);
+        stageGroup.add(goodZone);
+
+        const marker = new THREE.Mesh(new THREE.SphereGeometry(0.36, 32, 32), PBR.gold);
+        marker.castShadow = true;
+        stageGroup.add(marker);
+        labRefs.complexityMarker = marker;
+
+        const l1 = makeTextSprite('Underfit (High Bias)', '#94a3b8', 'rgba(15,23,42,0.85)', 2.1);
+        l1.position.set(-3.8, 4.5, 0);
+        const l2 = makeTextSprite('Good Fit', '#6ee7b7', 'rgba(6,78,59,0.85)', 1.8);
+        l2.position.set(-0.47, 4.9, 0);
+        const l3 = makeTextSprite('Overfit (High Variance)', '#fda4af', 'rgba(69,10,10,0.85)', 2.3);
+        l3.position.set(3.6, 4.5, 0);
+        stageGroup.add(l1, l2, l3);
+
+        updateComplexityVisual();
+      }
+
+      // MODULE 5: Logistic Regression Sigmoid S-Curve
+      else if (idx === 4) {
+        const pts = [];
+        for (let x = -5; x <= 5; x += 0.2) {
+          const p = 1 / (1 + Math.exp(-x * 0.95));
+          pts.push(new THREE.Vector3(x, 0.55 + p * 3.9, 0));
+        }
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, 0.15, 18, false), PBR.cyan);
+        tube.castShadow = true;
+        stageGroup.add(tube);
+
+        for (let i = 0; i < 8; i++) {
+          const isPos = i >= 4;
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(0.3, 28, 28), isPos ? PBR.emerald : PBR.rose);
+          const x = isPos ? 1.2 + (i - 4) * 1.05 : -4.4 + i * 1.05;
+          const y = isPos ? 4.45 : 0.55;
+          sp.position.set(x, y, 0.65);
+          sp.castShadow = true;
+          stageGroup.add(sp);
+          animHooks.push((t) => { sp.position.y = y + Math.sin(t * 2.2 + i) * 0.12; });
+        }
+
+        const p0 = makeTextSprite('p = 0 (Class 0)', '#fda4af', 'rgba(15,23,42,0.85)', 2.1);
+        p0.position.set(-4.2, 1.4, 0);
+        const p1 = makeTextSprite('p = 1 (Class 1)', '#6ee7b7', 'rgba(15,23,42,0.85)', 2.1);
+        p1.position.set(4.2, 3.6, 0);
+        stageGroup.add(p0, p1);
+      }
+
+      // MODULE 6: 3D Confusion Matrix + Interactive Threshold Plane
+      else if (idx === 5) {
+        const cells = [
+          { key: 'tn', x: -1.5, z: -1.5, mat: PBR.cyan, name: 'TN (Cleared)' },
+          { key: 'fp', x: 1.5, z: -1.5, mat: PBR.amber, name: 'FP (False Alarm)' },
+          { key: 'fn', x: -1.5, z: 1.5, mat: PBR.rose, name: 'FN (Missed!)' },
+          { key: 'tp', x: 1.5, z: 1.5, mat: PBR.emerald, name: 'TP (Caught!)' }
+        ];
+        labRefs.cmBars = {};
+        cells.forEach((c) => {
+          addPedestal(c.x, c.z, 1.25, 0.22);
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.0, 1.5), c.mat);
+          bar.position.set(c.x, 0.72, c.z);
+          bar.castShadow = true; bar.receiveShadow = true;
+          stageGroup.add(bar);
+          labRefs.cmBars[c.key] = bar;
+
+          const lbl = makeTextSprite(c.name, '#ffffff', 'rgba(15,23,42,0.88)', 2.1);
+          lbl.position.set(c.x, 3.9, c.z);
+          stageGroup.add(lbl);
+        });
+        updateThresholdVisual();
+      }
+
+      // MODULE 7: 3D Decision Tree & Gini Impurity Split
+      else if (idx === 6) {
+        const root = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.85, 0.85), PBR.amber);
+        root.position.set(0, 4.1, 0); root.castShadow = true;
+        stageGroup.add(root);
+        const rLbl = makeTextSprite('Waitlist ≤ 22? (Gini=0.5)', '#fde047', 'rgba(15,23,42,0.9)', 2.8);
+        rLbl.position.set(0, 5.0, 0); stageGroup.add(rLbl);
+
+        const left = new THREE.Mesh(new THREE.SphereGeometry(0.65, 32, 32), PBR.emerald);
+        left.position.set(-2.8, 1.8, 0); left.castShadow = true;
+        stageGroup.add(left);
+        const lLbl = makeTextSprite('YES → Pure (Gini=0.0)', '#6ee7b7', 'rgba(6,78,59,0.9)', 2.5);
+        lLbl.position.set(-2.8, 0.7, 0); stageGroup.add(lLbl);
+
+        const right = new THREE.Mesh(new THREE.SphereGeometry(0.65, 32, 32), PBR.rose);
+        right.position.set(2.8, 1.8, 0); right.castShadow = true;
+        stageGroup.add(right);
+        const riLbl = makeTextSprite('NO → Pure (Gini=0.0)', '#fda4af', 'rgba(69,10,10,0.9)', 2.5);
+        riLbl.position.set(2.8, 0.7, 0); stageGroup.add(riLbl);
+
+        // Branch connectors
+        const makeBranch = (p1, p2) => {
+          const curve = new THREE.LineCurve3(p1, p2);
+          const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.08, 12, false), PBR.chrome);
+          m.castShadow = true; stageGroup.add(m);
+        };
+        makeBranch(new THREE.Vector3(0, 3.7, 0), new THREE.Vector3(-2.8, 2.2, 0));
+        makeBranch(new THREE.Vector3(0, 3.7, 0), new THREE.Vector3(2.8, 2.2, 0));
+
+        animHooks.push((t) => {
+          left.rotation.y = t; right.rotation.y = -t;
+          root.position.y = 4.1 + Math.sin(t * 2) * 0.1;
+        });
+      }
+
+      // MODULE 8: Bagging (Parallel Forest) vs Boosting (Sequential Chain)
+      else if (idx === 7) {
+        // Back row: Bagging (3 independent trees)
+        [-3.2, 0, 3.2].forEach((x, i) => {
+          const tree = new THREE.Group();
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.1, 16), PBR.chrome);
+          trunk.position.y = 0.55; trunk.castShadow = true;
+          const crown = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.9, 24), PBR.cyan);
+          crown.position.y = 1.9; crown.castShadow = true;
+          tree.add(trunk, crown);
+          tree.position.set(x, 0, -2.0);
+          stageGroup.add(tree);
+          animHooks.push((t) => { tree.position.y = Math.sin(t * 2 + i) * 0.14; });
+        });
+        const bagLbl = makeTextSprite('BAGGING: Parallel Majority Vote (Random Forest)', '#7dd3fc', 'rgba(15,23,42,0.9)', 4.2);
+        bagLbl.position.set(0, 3.6, -2.0); stageGroup.add(bagLbl);
+
+        // Front row: Boosting (Sequential Error-Fixing Blocks)
+        [-3.2, 0, 3.2].forEach((x, i) => {
+          const step = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9 + i * 0.45, 1.2), i === 2 ? PBR.emerald : PBR.amber);
+          step.position.set(x, (0.9 + i * 0.45) / 2, 1.8);
+          step.castShadow = true; stageGroup.add(step);
+          if (i < 2) {
+            const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.7, 12), PBR.gold);
+            arrow.rotation.z = Math.PI / 2;
+            arrow.position.set(x + 1.6, 0.9, 1.8);
+            stageGroup.add(arrow);
+          }
+        });
+        const boostLbl = makeTextSprite('BOOSTING: Tree 1 → Tree 2 → Tree 3 (XGBoost / LGBM)', '#fde047', 'rgba(15,23,42,0.9)', 4.4);
+        boostLbl.position.set(0, 2.75, 1.8); stageGroup.add(boostLbl);
+      }
+
+      // MODULE 9: Linear SVM Widest Street (Interactive C Slider)
+      else if (idx === 8) {
+        const street = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 7.2), PBR.glass);
+        street.position.set(0, 0.16, 0);
+        stageGroup.add(street);
+        labRefs.svmStreet = street;
+
+        const mid = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.3, 7.4), PBR.gold);
+        mid.position.set(0, 0.25, 0); mid.castShadow = true;
+        stageGroup.add(mid);
+
+        const leftPts = [[-3.8, -2.0], [-3.1, 1.6], [-1.6, 0.2]];
+        const rightPts = [[3.8, 2.0], [3.0, -1.6], [1.6, -0.2]];
+        leftPts.forEach(([x, z], i) => {
+          const isSV = i === 2;
+          const s = new THREE.Mesh(new THREE.SphereGeometry(isSV ? 0.48 : 0.34, 32, 32), isSV ? PBR.gold : PBR.cyan);
+          s.position.set(x, 0.75, z); s.castShadow = true;
+          stageGroup.add(s);
+          if (isSV) labRefs.svLeft = s;
+        });
+        rightPts.forEach(([x, z], i) => {
+          const isSV = i === 2;
+          const s = new THREE.Mesh(new THREE.SphereGeometry(isSV ? 0.48 : 0.34, 32, 32), isSV ? PBR.gold : PBR.rose);
+          s.position.set(x, 0.75, z); s.castShadow = true;
+          stageGroup.add(s);
+          if (isSV) labRefs.svRight = s;
+        });
+
+        const svLbl = makeTextSprite('Gold = Support Vectors (Control Margin!)', '#fde047', 'rgba(15,23,42,0.9)', 3.8);
+        svLbl.position.set(0, 3.2, 0); stageGroup.add(svLbl);
+        updateSVMVisual();
+      }
+
+      // MODULE 10: 5-Fold Cross Validation + Pipeline Tube
+      else if (idx === 9) {
+        const folds = [];
+        for (let i = 0; i < 5; i++) {
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.25, 2.3), PBR.violet.clone());
+          slab.position.set((i - 2) * 1.75, 0.85, 0.8);
+          slab.castShadow = true; slab.receiveShadow = true;
+          stageGroup.add(slab);
+          folds.push(slab);
+        }
+        // Pipeline Cylinder above
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 7.8, 32), PBR.glass);
+        pipe.rotation.z = Math.PI / 2;
+        pipe.position.set(0, 3.2, -1.4);
+        stageGroup.add(pipe);
+
+        const pLbl = makeTextSprite('Pipeline: StandardScaler → SVC (Zero Leakage!)', '#7dd3fc', 'rgba(15,23,42,0.9)', 4.2);
+        pLbl.position.set(0, 4.25, -1.4); stageGroup.add(pLbl);
+
+        animHooks.push((t) => {
+          const active = Math.floor(t * 0.9) % 5;
+          folds.forEach((f, idxF) => {
+            const targetY = idxF === active ? 1.95 : 0.85;
+            f.position.y += (targetY - f.position.y) * 0.12;
+            f.material.color.setHex(idxF === active ? 0xf59e0b : 0x8b5cf6);
+          });
+        });
+      }
+
+      // MODULE 11: Competition Podium (9 Models Overview)
+      else if (idx === 10) {
+        const podiums = [
+          { x: -3.8, h: 1.5, mat: PBR.cyan, txt: 'Linear / Ridge / Lasso' },
+          { x: -1.3, h: 2.1, mat: PBR.emerald, txt: 'Logistic & Trees' },
+          { x: 1.3, h: 3.1, mat: PBR.gold, txt: 'XGBoost / LGBM / RF' },
+          { x: 3.8, h: 2.3, mat: PBR.violet, txt: 'KNN & Linear SVM' }
+        ];
+        podiums.forEach((p, i) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(1.9, p.h, 1.9), p.mat);
+          m.position.set(p.x, p.h / 2, 0);
+          m.castShadow = true; m.receiveShadow = true;
+          stageGroup.add(m);
+          const sp = makeTextSprite(p.txt, '#ffffff', 'rgba(15,23,42,0.9)', 2.4);
+          sp.position.set(p.x, p.h + 0.8, 0);
+          stageGroup.add(sp);
+          animHooks.push((t) => { m.position.y = p.h / 2 + Math.sin(t * 1.8 + i) * 0.08; });
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. INTERACTIVE 3D LAB UPDATERS
+    // =========================================================================
+    function updateComplexityVisual() {
+      const u = labState.complexity;
+      if (labRefs.complexityMarker) {
+        const x = (u - 0.5) * 9.5;
+        const valY = 1.2 + 7.5 * Math.pow(u - 0.45, 2) + 0.4 * Math.exp(-4 * u);
+        labRefs.complexityMarker.position.set(x, valY, 0.5);
+      }
+      const statusEl = document.getElementById('lab-comp-status');
+      const trEl = document.getElementById('lab-tr-err');
+      const valEl = document.getElementById('lab-val-err');
+      if (statusEl) {
+        const trErr = (38 * Math.exp(-3.2 * u) + 3).toFixed(1);
+        const valErr = (12 + 75 * Math.pow(u - 0.45, 2) + 4 * Math.exp(-4 * u)).toFixed(1);
+        trEl.textContent = trErr + '%';
+        valEl.textContent = valErr + '%';
+        statusEl.textContent = u < 0.3 ? 'Underfitting (High Bias)' : (u > 0.62 ? 'Overfitting (High Variance)' : 'Good Fit (Sweet Spot!)');
+      }
+    }
+
+    function updateThresholdVisual() {
+      const th = labState.threshold; // 0.1 to 0.9
+      // Realistic simulated confusion matrix response to threshold shift
+      const tp = Math.round(92 - (th - 0.1) * 58);
+      const fn = 100 - tp;
+      const fp = Math.round(70 * Math.pow(1 - th, 1.8) + 3);
+      const tn = 100 - fp;
+      const prec = tp / (tp + fp);
+      const rec = tp / (tp + fn);
+      const f1 = (2 * prec * rec) / (prec + rec);
+
+      if (labRefs.cmBars) {
+        const setH = (mesh, val) => {
+          const h = Math.max(0.25, (val / 100) * 3.1);
+          mesh.scale.y = h;
+          mesh.position.y = 0.22 + h / 2;
+        };
+        setH(labRefs.cmBars.tp, tp);
+        setH(labRefs.cmBars.fn, fn);
+        setH(labRefs.cmBars.fp, fp);
+        setH(labRefs.cmBars.tn, tn);
+      }
+      const elP = document.getElementById('lab-prec');
+      if (elP) {
+        elP.textContent = (prec * 100).toFixed(1) + '%';
+        document.getElementById('lab-rec').textContent = (rec * 100).toFixed(1) + '%';
+        document.getElementById('lab-f1').textContent = (f1 * 100).toFixed(1) + '%';
+        document.getElementById('lab-fn').textContent = fn + ' missed';
+      }
+    }
+
+    function updateSVMVisual() {
+      const c = labState.svmC; // 0.01 to 100 (mapped slider 0 to 1)
+      const width = 4.2 - c * 2.8; // wide when small C, narrow when large C
+      if (labRefs.svmStreet) {
+        labRefs.svmStreet.scale.x = width / 2.8;
+        labRefs.svLeft.position.x = -(width / 2 + 0.25);
+        labRefs.svRight.position.x = (width / 2 + 0.25);
+      }
+      const el = document.getElementById('lab-svm-mode');
+      if (el) {
+        el.textContent = c < 0.35 ? 'Small C (Wide Forgiving Street)' : (c > 0.7 ? 'Large C (Strict Narrow Street)' : 'Balanced Margin (C ≈ 1)');
+      }
+    }
+
+    // =========================================================================
+    // 8. UI RENDERING, BILINGUAL ENGINE & VOICEOVER
+    // =========================================================================
+    let langMode = 'both';
+    let voiceOn = true;
+    let autoPlay = false;
+    let autoTimer = null;
+
+    function buildRail() {
+      const list = document.getElementById('rail-list');
+      list.innerHTML = '';
+      MODULES.forEach((m, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'rail-item' + (i === currentIdx ? ' active' : '');
+        btn.innerHTML = `<span class="rail-num">${i + 1}</span><span>${m.short}</span>`;
+        btn.onclick = () => goToModule(i);
+        list.appendChild(btn);
+      });
+    }
+
+    function renderInspector() {
+      const m = MODULES[currentIdx];
+
+      // 1. Deep Notes Pane
+      let notesHTML = '';
+      m.notes.forEach((n) => {
+        const cls = n.type ? `note-card ${n.type}` : 'note-card';
+        const enBlock = langMode !== 'hi' ? `<div class="note-en">${n.en.replace(/\n/g, '<br>')}</div>` : '';
+        const hiBlock = langMode !== 'en' ? `<div class="note-hi">${n.hi.replace(/\n/g, '<br>')}</div>` : '';
+        notesHTML += `<div class="${cls}"><div class="note-head">${n.head}</div>${enBlock}${hiBlock}</div>`;
+      });
+
+      if (m.isCheatSheet) {
+        notesHTML += `
+          <table class="mini-table">
+            <tr><th>Model</th><th>Predicts</th><th>Scale?</th><th>Key Knobs</th></tr>
+            <tr><td>Linear Reg</td><td>Number</td><td>No</td><td>None (Baseline)</td></tr>
+            <tr><td>Ridge/Lasso</td><td>Number</td><td><b>Yes</b></td><td>alpha</td></tr>
+            <tr><td>Logistic Reg</td><td>Category</td><td>If reg.</td><td>Threshold</td></tr>
+            <tr><td>Decision Tree</td><td>Either</td><td>No</td><td>max_depth</td></tr>
+            <tr><td>Random Forest</td><td>Either</td><td>No</td><td>n_estimators</td></tr>
+            <tr><td>XGB / LGBM</td><td>Either</td><td>No</td><td>early_stopping, lr</td></tr>
+            <tr><td>KNN</td><td>Either</td><td><b>Yes!</b></td><td>n_neighbors (odd)</td></tr>
+            <tr><td>Linear SVM</td><td>Category</td><td><b>Yes!</b></td><td>C, class_weight</td></tr>
+          </table>`;
+      }
+      document.getElementById('pane-notes').innerHTML = notesHTML;
+
+      // 2. 3D Lab Pane
+      let labHTML = '';
+      if (m.labType === 'complexity') {
+        labHTML = `
+          <div class="lab-box">
+            <div class="lab-label"><span>Model Complexity</span><span id="lab-comp-status">Good Fit</span></div>
+            <input type="range" min="0.05" max="0.95" step="0.01" value="${labState.complexity}" oninput="window.onComplexitySlide(this.value)">
+            <div class="metric-grid">
+              <div class="metric-pill"><span>Train Error</span><strong id="lab-tr-err">12%</strong></div>
+              <div class="metric-pill"><span>Val Error</span><strong id="lab-val-err">14%</strong></div>
+            </div>
+          </div>`;
+      } else if (m.labType === 'threshold') {
+        labHTML = `
+          <div class="lab-box">
+            <div class="lab-label"><span>Decision Threshold</span><span id="lab-th-val">${labState.threshold}</span></div>
+            <input type="range" min="0.1" max="0.9" step="0.05" value="${labState.threshold}" oninput="window.onThresholdSlide(this.value)">
+            <div class="metric-grid">
+              <div class="metric-pill"><span>Precision</span><strong id="lab-prec">--</strong></div>
+              <div class="metric-pill"><span>Recall</span><strong id="lab-rec">--</strong></div>
+              <div class="metric-pill"><span>F1 Score</span><strong id="lab-f1">--</strong></div>
+              <div class="metric-pill"><span>False Negatives</span><strong id="lab-fn">--</strong></div>
+            </div>
+          </div>`;
+      } else if (m.labType === 'svm') {
+        labHTML = `
+          <div class="lab-box">
+            <div class="lab-label"><span>SVM Strictness (C)</span><span id="lab-svm-mode">Balanced</span></div>
+            <input type="range" min="0.05" max="0.95" step="0.01" value="${labState.svmC}" oninput="window.onSVMSlide(this.value)">
+          </div>`;
+      } else {
+        labHTML = `
+          <div class="note-card tip">
+            <div class="note-head">3D Studio Camera Controls</div>
+            <div class="note-en">• Drag with Left Mouse to orbit 360° around the PBR models.<br>• Scroll to zoom in on Soft Shadows & Reflections.<br>• Try Modules 4, 6, and 9 for live interactive parameter sliders!</div>
+            <div class="note-hi">• 3D मॉडल को चारों तरफ से देखने के लिए माउस से ड्रैग करें और ज़ूम करें।<br>• लाइव स्लाइडर लैब के लिए Module 4 (Overfitting), Module 6 (Threshold), और Module 9 (SVM C) खोलें!</div>
+          </div>`;
+      }
+      document.getElementById('pane-lab').innerHTML = labHTML;
+      if (m.labType === 'complexity') updateComplexityVisual();
+      if (m.labType === 'threshold') updateThresholdVisual();
+      if (m.labType === 'svm') updateSVMVisual();
+
+      // 3. Python Code Pane
+      document.getElementById('pane-code').innerHTML = `
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="window.copyCode()">📋 Copy</button>
+          <pre id="py-code-block">${m.code.replace(/</g, '&lt;')}</pre>
+        </div>`;
+    }
+
+    function speakModule() {
+      window.speechSynthesis.cancel();
+      if (!voiceOn) return;
+      const m = MODULES[currentIdx];
+      const speak = (txt, lang, next) => {
+        const u = new SpeechSynthesisUtterance(txt);
+        u.lang = lang; u.rate = 0.98;
+        if (next) u.onend = next;
+        window.speechSynthesis.speak(u);
+      };
+      if (langMode === 'en') speak(m.subEn, 'en-IN');
+      else if (langMode === 'hi') speak(m.subHi, 'hi-IN');
+      else speak(m.subEn, 'en-IN', () => { if (voiceOn) speak(m.subHi, 'hi-IN'); });
+    }
+
+    function updateHUD() {
+      const m = MODULES[currentIdx];
+      document.getElementById('module-tag').textContent = m.tag;
+      document.getElementById('module-title').textContent = m.title;
+      document.getElementById('formula-pill').textContent = m.formula;
+      document.getElementById('progress-fill').style.width = `${((currentIdx + 1) / MODULES.length) * 100}%`;
+
+      const enEl = document.getElementById('sub-en');
+      const hiEl = document.getElementById('sub-hi');
+      enEl.textContent = m.subEn;
+      hiEl.textContent = m.subHi;
+      enEl.style.display = langMode === 'hi' ? 'none' : 'block';
+      hiEl.style.display = langMode === 'en' ? 'none' : 'block';
+
+      buildRail();
+      renderInspector();
+    }
+
+    // GLOBAL WINDOW HANDLERS
+    window.goToModule = (i) => {
+      currentIdx = (i + MODULES.length) % MODULES.length;
+      buildModule3D(currentIdx);
+      updateHUD();
+      speakModule();
+    };
+    window.nextModule = () => window.goToModule(currentIdx + 1);
+    window.prevModule = () => window.goToModule(currentIdx - 1);
+
+    window.setLang = (mode) => {
+      langMode = mode;
+      ['both', 'en', 'hi'].forEach(m => document.getElementById('lang-' + m).classList.toggle('active', m === mode));
+      updateHUD();
+      speakModule();
+    };
+
+    window.toggleVoice = () => {
+      voiceOn = !voiceOn;
+      document.getElementById('btn-voice').textContent = voiceOn ? '🔊 Voice: ON' : '🔇 Voice: OFF';
+      if (!voiceOn) window.speechSynthesis.cancel();
+      else speakModule();
+    };
+
+    window.toggleAuto = () => {
+      autoPlay = !autoPlay;
+      const btn = document.getElementById('btn-auto');
+      btn.textContent = autoPlay ? '⏯ Auto: ON' : '⏸ Auto: OFF';
+      btn.classList.toggle('active', autoPlay);
+      clearInterval(autoTimer);
+      if (autoPlay) autoTimer = setInterval(() => window.nextModule(), 16000);
+    };
+
+    window.togglePanels = () => {
+      document.getElementById('module-rail').classList.toggle('collapsed');
+      document.getElementById('inspector').classList.toggle('collapsed');
+    };
+
+    window.resetCamera = () => {
+      camera.position.set(0, 6.2, 14.5);
+      controls.target.set(0, 1.8, 0);
+    };
+
+    window.switchTab = (name, btn) => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('pane-' + name).classList.add('active');
+    };
+
+    window.onComplexitySlide = (v) => { labState.complexity = parseFloat(v); updateComplexityVisual(); };
+    window.onThresholdSlide = (v) => {
+      labState.threshold = parseFloat(v);
+      document.getElementById('lab-th-val').textContent = labState.threshold.toFixed(2);
+      updateThresholdVisual();
+    };
+    window.onSVMSlide = (v) => { labState.svmC = parseFloat(v); updateSVMVisual(); };
+
+    window.copyCode = () => {
+      navigator.clipboard.writeText(MODULES[currentIdx].code);
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = '✅ Copied!';
+      setTimeout(() => btn.textContent = '📋 Copy', 1400);
+    };
+
+    // =========================================================================
+    // 9. MAIN 60FPS ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Guide Bot subtle float & halo spin
+      guideBot.position.y = 3.2 + Math.sin(t * 2.1) * 0.25;
+      botHalo.rotation.z = t * 1.4;
+      guideBot.lookAt(camera.position.x * 0.35, guideBot.position.y, camera.position.z);
+
+      // Ambient particles slow drift
+      particles.rotation.y = t * 0.03;
+
+      // Active module animations
+      animHooks.forEach(fn => fn(t));
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // BOOTSTRAP
+    buildModule3D(0);
+    updateHUD();
+    animate();
+  </script>
+</body>
+</html>
